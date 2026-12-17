@@ -11,6 +11,13 @@ const CFG = {
   ],
   cafeteria: { x0: 3950 }, // 이 x를 넘으면 식당 도착
 
+  // 구간 문: 몬스터를 need마리 잡아야 열린다 → 안 쏘고 달리기만 해서는 통과 불가
+  gates: [
+    { x: 1400, need: 12, title: '출석 인정', openText: '출석 인정! 강의실 탈출' },
+    { x: 2800, need: 20, title: '과제 제출', openText: '과제 제출 완료! 식당 쪽으로' },
+    { x: 3930, need: 25, title: '학식 대기줄', openText: '내 차례다! 식당 입장' },
+  ],
+
   mealPrice: 1000,
 
   player: {
@@ -54,6 +61,7 @@ const CFG = {
 // index.html#play / #run / #boss / #cards 로 열면 테스트 모드 (타이틀 생략, 헤드리스에서도 동작)
 //   #run: 오른쪽으로 달리기만 하는 봇   #boss: 과제 3개 미룬 상태로 시작   #cards: 레벨업 카드 자동 선택 안 함
 //   #weapons: 무기 4종을 들고 시작
-const TEST = ['#play', '#run', '#boss', '#cards', '#weapons'].includes(location.hash);
+//   #frugal: 공격 안 하고 오른쪽으로 달리기만 하는 봇 (문에 막혀야 정상)
+const TEST = ['#play', '#run', '#boss', '#cards', '#weapons', '#frugal'].includes(location.hash);
 
 const fmt = (n) => Math.round(n).toLocaleString('ko-KR');

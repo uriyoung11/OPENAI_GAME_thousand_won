@@ -53,6 +53,21 @@ class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.bullets, this.enemies, this.onBulletHit, null, this);
     this.physics.add.overlap(this.player, this.enemies, this.onTouchEnemy, null, this);
 
+    // 구간 문: 플레이어만 막는다 (몬스터는 통과)
+    this.gateGroup = this.physics.add.staticGroup();
+    this.gates = CFG.gates.map((g) => {
+      const rect = this.add.rectangle(g.x, W.h / 2, 18, W.h, 0x8b1a1a).setStrokeStyle(2, 0xff6b6b).setDepth(6);
+      this.gateGroup.add(rect);
+      const labels = [150, 500, 850].map((y) => this.add.text(g.x, y, '', {
+        fontFamily: CFG.font, fontSize: 16, fontStyle: 'bold', color: '#ffffff', backgroundColor: '#8b1a1acc',
+        padding: { x: 8, y: 4 }, align: 'center',
+      }).setOrigin(0.5).setDepth(7));
+      const gate = { ...g, rect, labels, kills: 0, open: false };
+      this.refreshGateLabel(gate);
+      return gate;
+    });
+    this.physics.add.collider(this.player, this.gateGroup);
+
     // 카메라
     this.cameras.main.setBounds(0, 0, W.w, W.h);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -155,7 +170,10 @@ class GameScene extends Phaser.Scene {
     const dist = Math.max(0, Math.round((CFG.cafeteria.x0 - this.player.x) / 10));
     this.distText.setText(`식당까지 ${dist}m`);
     const zone = CFG.zones.find((z) => this.player.x >= z.x0 && this.player.x < z.x1);
-    this.zoneText.setText(zone ? zone.name : '학생식당');
+    const gate = this.currentGate();
+    this.zoneText
+      .setText(`${zone ? zone.name : '학생식당'}${gate ? `  ·  ${gate.title} ${gate.kills}/${gate.need}` : ''}`)
+      .setColor(gate ? '#ffb3b3' : '#aab3bf');
     this.xpBar.width = CFG.view.w * Math.min(1, this.xp / this.xpNeed);
     this.levelText.setText(`Lv ${this.level}`);
     this.weaponText.setText(WEAPON_ORDER.filter((id) => this.weapons[id]).map((id) => `${WEAPON_DEFS[id].short} Lv${this.weapons[id]}`).join('\n'));
@@ -235,7 +253,9 @@ class GameScene extends Phaser.Scene {
     const k = this.keys, c = this.cursors;
     let vx = (k.D.isDown || c.right.isDown ? 1 : 0) - (k.A.isDown || c.left.isDown ? 1 : 0);
     let vy = (k.S.isDown || c.down.isDown ? 1 : 0) - (k.W.isDown || c.up.isDown ? 1 : 0);
-    if (location.hash === '#run') vx = 1; // 테스트용: 오른쪽으로 계속 달리기만 하는 봇
+    // 테스트용 봇: #run = 오른쪽으로 달리기만, #frugal = 공격 안 하고 달리기만
+    if (location.hash === '#run' || location.hash === '#frugal') vx = 1;
+    if (location.hash === '#frugal') this.frugal = true;
     const len = Math.hypot(vx, vy) || 1;
     let speed = this.stats.speed;
     if (now < this.slowUntil) speed *= CFG.player.slowFactor;
@@ -690,9 +710,36 @@ class GameScene extends Phaser.Scene {
     this.bigWarning('"야 너 팀플 안 하냐?"  분노한 팀원 등장!', '#ffb347');
   }
 
+  // ───────────────────────── 구간 문 ─────────────────────────
+  // 플레이어가 지금 있는 구간의 닫힌 문 (다음 구간 문은 그 구간에 들어가야 카운트 시작)
+  currentGate() {
+    const i = this.gates.findIndex((g) => !g.open);
+    if (i < 0) return null;
+    const prevX = i > 0 ? this.gates[i - 1].x : 0;
+    return this.player.x >= prevX ? this.gates[i] : null;
+  }
+
+  refreshGateLabel(g) {
+    g.labels.forEach((t) => t.setText(`${g.title}\n${g.kills} / ${g.need}`));
+  }
+
+  countGateKill() {
+    const g = this.currentGate();
+    if (!g) return;
+    g.kills += 1;
+    this.refreshGateLabel(g);
+    if (g.kills >= g.need) {
+      g.open = true;
+      g.rect.destroy();
+      g.labels.forEach((t) => this.tweens.add({ targets: t, alpha: 0, y: t.y - 30, duration: 600, onComplete: () => t.destroy() }));
+      this.bigWarning(g.openText, '#7CFC9A');
+    }
+  }
+
   // ───────────────────────── 처치·피격 ─────────────────────────
   killEnemy(e) {
     const now = this.clock;
+    this.countGateKill();
     const dm = this.stats.dropMul;
     if (e.kind === 'zombie') {
       this.spawnCoin(e.x, e.y, Math.round(CFG.zombie.drop * dm), 'drop');
