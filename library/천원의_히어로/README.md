@@ -5,7 +5,7 @@
 
 ## 플레이
 
-- **온라인**: https://uriyoung11.github.io/OPENAI_GAME_thousand_won/ (GitHub Pages 활성화 후)
+- **온라인**: https://uriyoung11.github.io/OPENAI_GAME_thousand_won/library/%EC%B2%9C%EC%9B%90%EC%9D%98_%ED%9E%88%EC%96%B4%EB%A1%9C/ (GitHub Pages 활성화 후)
 - **내 컴퓨터**: 저장소를 받아서 `demo/index.html` 더블클릭. 설치 필요 없음.
 
 ### 조작
